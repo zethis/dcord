@@ -762,7 +762,10 @@ static int64_t open_adaptive(struct capture *c, intptr_t base, uint32_t *mode, c
             if (!queried) { have = query_buffers(c, base, *mode, req) == 0; queried = 1; }
             if (c->failed || c->ctx.quarantined) return SL_CALL_ERROR;
             if (abi == ABI_V2_BUFS && !have) continue;
-            if (abi == ABI_V2_PLAIN && have && abi != primary) continue;
+            // Keep the plain 13.60 fallback eligible after a buffered open fails: only skip
+            // it when the descriptors were found on a previous (different) ABI's query, so that
+            // a failed buffered open can still fall back to the plain 13.60 block.
+            if (abi == ABI_V2_PLAIN && have && abi != primary && !dirty) continue;
         }
         c->abi = abi;
         if (abi == ABI_V1 && !scan) {
